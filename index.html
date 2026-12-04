@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>純資産ダッシュボード</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-50 min-h-screen">
+  <div class="max-w-3xl mx-auto px-4 py-8">
+    <h1 class="text-2xl font-bold text-gray-800 mb-1">純資産ダッシュボード</h1>
+    <p class="text-sm text-gray-500 mb-6">資産・負債を入力して純資産とFIRE達成率を確認しましょう。</p>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-4">
+      <!-- 資産入力 -->
+      <div class="bg-white rounded-2xl shadow p-5">
+        <h2 class="font-semibold text-gray-700 mb-3">資産 <span class="text-green-500 text-sm">（プラス）</span></h2>
+        <div class="space-y-3">
+          <div>
+            <label class="text-xs text-gray-500 block mb-1">現金・預貯金（万円）</label>
+            <input id="a-cash" type="number" min="0" step="1" placeholder="0" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-gray-800 focus:outline-none focus:ring-2 focus:ring-green-400" />
+          </div>
+          <div>
+            <label class="text-xs text-gray-500 block mb-1">株・投資信託（万円）</label>
+            <input id="a-stock" type="number" min="0" step="1" placeholder="0" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-gray-800 focus:outline-none focus:ring-2 focus:ring-green-400" />
+          </div>
+          <div>
+            <label class="text-xs text-gray-500 block mb-1">不動産評価額（万円）</label>
+            <input id="a-realestate" type="number" min="0" step="1" placeholder="0" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-gray-800 focus:outline-none focus:ring-2 focus:ring-green-400" />
+          </div>
+          <div>
+            <label class="text-xs text-gray-500 block mb-1">その他資産（万円）</label>
+            <input id="a-other" type="number" min="0" step="1" placeholder="0" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-gray-800 focus:outline-none focus:ring-2 focus:ring-green-400" />
+          </div>
+        </div>
+      </div>
+
+      <!-- 負債入力 -->
+      <div class="bg-white rounded-2xl shadow p-5">
+        <h2 class="font-semibold text-gray-700 mb-3">負債 <span class="text-red-400 text-sm">（マイナス）</span></h2>
+        <div class="space-y-3">
+          <div>
+            <label class="text-xs text-gray-500 block mb-1">住宅ローン残債（万円）</label>
+            <input id="l-mortgage" type="number" min="0" step="1" placeholder="0" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-gray-800 focus:outline-none focus:ring-2 focus:ring-red-300" />
+          </div>
+          <div>
+            <label class="text-xs text-gray-500 block mb-1">その他ローン（万円）</label>
+            <input id="l-loan" type="number" min="0" step="1" placeholder="0" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-gray-800 focus:outline-none focus:ring-2 focus:ring-red-300" />
+          </div>
+          <div>
+            <label class="text-xs text-gray-500 block mb-1">クレジットカード残債（万円）</label>
+            <input id="l-credit" type="number" min="0" step="1" placeholder="0" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-gray-800 focus:outline-none focus:ring-2 focus:ring-red-300" />
+          </div>
+          <div class="mt-4">
+            <label class="text-xs text-gray-500 block mb-1">FIRE目標金額（万円）</label>
+            <input id="fire-goal" type="number" min="0" step="1" placeholder="10000" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-gray-800 focus:outline-none focus:ring-2 focus:ring-purple-400" />
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <button id="calc-btn" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-xl mb-4 transition">計算・更新する</button>
+
+    <!-- 純資産表示 -->
+    <div id="result-panel" class="hidden">
+      <div class="bg-white rounded-2xl shadow p-6 mb-4 text-center">
+        <p class="text-sm text-gray-500 mb-1">純資産（総資産 − 総負債）</p>
+        <p id="net-worth-val" class="text-4xl font-black mb-1"></p>
+        <div class="flex justify-center gap-6 text-sm mt-2">
+          <span class="text-gray-500">総資産 <span id="total-asset" class="text-green-600 font-bold"></span></span>
+          <span class="text-gray-500">総負債 <span id="total-liab" class="text-red-500 font-bold"></span></span>
+        </div>
+      </div>
+
+      <!-- 円グラフ 2枚 -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
+        <div class="bg-white rounded-2xl shadow p-5">
+          <h3 class="text-sm font-semibold text-gray-600 mb-3">資産内訳</h3>
+          <div class="flex items-center gap-4">
+            <svg id="asset-pie" viewBox="0 0 100 100" width="100" height="100" aria-label="資産内訳円グラフ" role="img"></svg>
+            <div id="asset-legend" class="text-xs space-y-1 text-gray-700"></div>
+          </div>
+        </div>
+        <div class="bg-white rounded-2xl shadow p-5">
+          <h3 class="text-sm font-semibold text-gray-600 mb-3">負債内訳</h3>
+          <div class="flex items-center gap-4">
+            <svg id="liab-pie" viewBox="0 0 100 100" width="100" height="100" aria-label="負債内訳円グラフ" role="img"></svg>
+            <div id="liab-legend" class="text-xs space-y-1 text-gray-700"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- FIRE進捗 -->
+      <div class="bg-white rounded-2xl shadow p-5 mb-4">
+        <h3 class="text-sm font-semibold text-gray-600 mb-2">FIRE達成進捗</h3>
+        <div class="flex items-center justify-between mb-1">
+          <span class="text-xs text-gray-500">達成率</span>
+          <span id="fire-pct" class="text-sm font-bold text-purple-600"></span>
+        </div>
+        <div class="w-full bg-gray-200 rounded-full h-4 overflow-hidden">
+          <div id="fire-bar" class="h-4 rounded-full bg-purple-500 transition-all duration-700" style="width:0%"></div>
+        </div>
+        <p id="fire-remaining" class="text-xs text-gray-400 mt-1"></p>
+      </div>
+
+      <!-- 月次スナップショット保存 -->
+      <div class="flex gap-2 mb-4">
+        <button id="snapshot-btn" class="flex-1 border-2 border-blue-600 text-blue-600 hover:bg-blue-50 font-semibold py-2 rounded-xl transition">今月のスナップショットを保存</button>
+        <button id="clear-snap-btn" class="border-2 border-red-300 text-red-400 hover:bg-red-50 font-semibold py-2 px-4 rounded-xl transition">削除</button>
+      </div>
+
+      <!-- 棒グラフトレンド -->
+      <div class="bg-white rounded-2xl shadow p-5">
+        <h3 class="text-sm font-semibold text-gray-600 mb-3">月次純資産トレンド</h3>
+        <div id="trend-empty" class="text-sm text-gray-400 text-center py-4">スナップショットを保存すると表示されます</div>
+        <svg id="trend-svg" class="hidden w-full" viewBox="0 0 500 180" aria-label="純資産月次トレンド" role="img"></svg>
+      </div>
+    </div>
+  </div>
+
+<script>
+(function() {
+  const STORAGE_KEY = 'networth_snapshots';
+  const COLORS_ASSET = ['#34d399','#3b82f6','#f59e0b','#a78bfa'];
+  const COLORS_LIAB  = ['#f87171','#fb923c','#fbbf24'];
+
+  function fmt(v) {
+    if (Math.abs(v) >= 10000) return (v/10000).toFixed(1) + '億円';
+    return v.toLocaleString() + '万円';
+  }
+
+  function pieSlices(data, colors) {
+    const total = data.reduce(function(s,d){ return s+d.val; }, 0);
+    if (total === 0) return '<circle cx="50" cy="50" r="40" fill="#e5e7eb"/>';
+    let svg = '', angle = -Math.PI/2;
+    data.forEach(function(d, i) {
+      const frac = d.val / total;
+      const sweep = frac * 2 * Math.PI;
+      const x1 = 50 + 40 * Math.cos(angle);
+      const y1 = 50 + 40 * Math.sin(angle);
+      angle += sweep;
+      const x2 = 50 + 40 * Math.cos(angle);
+      const y2 = 50 + 40 * Math.sin(angle);
+      const large = sweep > Math.PI ? 1 : 0;
+      svg += '<path d="M50 50 L' + x1.toFixed(2) + ' ' + y1.toFixed(2) +
+        ' A40 40 0 ' + large + ' 1 ' + x2.toFixed(2) + ' ' + y2.toFixed(2) +
+        ' Z" fill="' + colors[i % colors.length] + '"/>';
+    });
+    return svg;
+  }
+
+  function legend(data, colors, el) {
+    el.textContent = '';
+    data.forEach(function(d, i) {
+      const row = document.createElement('div');
+      row.className = 'flex items-center gap-1';
+      const dot = document.createElement('span');
+      dot.style.cssText = 'display:inline-block;width:10px;height:10px;border-radius:50%;background:' + colors[i % colors.length];
+      const lbl = document.createElement('span');
+      lbl.textContent = d.label + ' ' + d.val.toLocaleString() + '万';
+      row.appendChild(dot);
+      row.appendChild(lbl);
+      el.appendChild(row);
+    });
+  }
+
+  function loadSnaps() {
+    try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); }
+    catch(e) { return []; }
+  }
+  function saveSnaps(s) { localStorage.setItem(STORAGE_KEY, JSON.stringify(s)); }
+
+  function renderTrend() {
+    const snaps = loadSnaps();
+    const empty = document.getElementById('trend-empty');
+    const svg = document.getElementById('trend-svg');
+    if (snaps.length === 0) {
+      empty.classList.remove('hidden');
+      svg.classList.add('hidden');
+      return;
+    }
+    empty.classList.add('hidden');
+    svg.classList.remove('hidden');
+
+    const W=500, H=180, padL=55, padR=10, padT=10, padB=30;
+    const vals = snaps.map(function(s){ return s.net; });
+    const minV = Math.min.apply(null, vals);
+    const maxV = Math.max.apply(null, vals);
+    const range = maxV - minV || 1;
+    const n = snaps.length;
+    const barW = Math.min(40, (W - padL - padR) / n - 4);
+
+    function xPos(i) { return padL + (i + 0.5) * (W - padL - padR) / n; }
+    function yTop(v) {
+      const norm = (v - minV) / range;
+      return padT + (1 - norm) * (H - padT - padB) * 0.85 + 10;
+    }
+
+    let content = '';
+    // y-axis labels
+    for (let g = 0; g <= 3; g++) {
+      const y = padT + (g / 3) * (H - padT - padB);
+      const val = maxV - (g / 3) * range;
+      const lbl = val >= 10000 ? (val/10000).toFixed(1)+'億' : Math.round(val).toLocaleString()+'万';
+      content += '<line x1="' + padL + '" y1="' + y.toFixed(1) + '" x2="' + (W-padR) + '" y2="' + y.toFixed(1) + '" stroke="#e5e7eb" stroke-width="1"/>';
+      content += '<text x="' + (padL-4) + '" y="' + (y+4).toFixed(1) + '" text-anchor="end" font-size="9" fill="#9ca3af">' + lbl + '</text>';
+    }
+
+    snaps.forEach(function(s, i) {
+      const x = xPos(i);
+      const baseline = padT + (H - padT - padB) * 0.95;
+      const top = yTop(s.net);
+      const col = s.net >= 0 ? '#3b82f6' : '#f87171';
+      content += '<rect x="' + (x - barW/2).toFixed(1) + '" y="' + (Math.min(top, baseline)).toFixed(1) +
+        '" width="' + barW.toFixed(1) + '" height="' + Math.abs(baseline - top).toFixed(1) +
+        '" fill="' + col + '" rx="3"/>';
+      const lbl = s.month.slice(5);
+      content += '<text x="' + x.toFixed(1) + '" y="' + (H - padB + 14) + '" text-anchor="middle" font-size="10" fill="#6b7280">' + lbl + '</text>';
+    });
+
+    svg.innerHTML = content;
+  }
+
+  document.getElementById('calc-btn').addEventListener('click', function() {
+    const cash  = parseFloat(document.getElementById('a-cash').value)       || 0;
+    const stock = parseFloat(document.getElementById('a-stock').value)      || 0;
+    const re    = parseFloat(document.getElementById('a-realestate').value) || 0;
+    const aOth  = parseFloat(document.getElementById('a-other').value)      || 0;
+    const mort  = parseFloat(document.getElementById('l-mortgage').value)   || 0;
+    const loan  = parseFloat(document.getElementById('l-loan').value)       || 0;
+    const cred  = parseFloat(document.getElementById('l-credit').value)     || 0;
+    const fireG = parseFloat(document.getElementById('fire-goal').value)    || 10000;
+
+    const totalAsset = cash + stock + re + aOth;
+    const totalLiab  = mort + loan + cred;
+    const net = totalAsset - totalLiab;
+
+    const nw = document.getElementById('net-worth-val');
+    nw.textContent = fmt(net);
+    nw.className = 'text-4xl font-black mb-1 ' + (net >= 0 ? 'text-blue-600' : 'text-red-500');
+    document.getElementById('total-asset').textContent = fmt(totalAsset);
+    document.getElementById('total-liab').textContent  = fmt(totalLiab);
+
+    // pies
+    const aData = [
+      {label:'現金',val:cash},{label:'株',val:stock},{label:'不動産',val:re},{label:'その他',val:aOth}
+    ].filter(function(d){ return d.val>0; });
+    const lData = [
+      {label:'住宅ローン',val:mort},{label:'その他ローン',val:loan},{label:'クレジット',val:cred}
+    ].filter(function(d){ return d.val>0; });
+
+    document.getElementById('asset-pie').innerHTML = pieSlices(aData, COLORS_ASSET);
+    document.getElementById('liab-pie').innerHTML  = pieSlices(lData, COLORS_LIAB);
+    legend(aData, COLORS_ASSET, document.getElementById('asset-legend'));
+    legend(lData, COLORS_LIAB,  document.getElementById('liab-legend'));
+
+    // FIRE
+    const fireNet = Math.max(net, 0);
+    const pct = Math.min(fireNet / fireG * 100, 100);
+    document.getElementById('fire-pct').textContent = pct.toFixed(1) + '%';
+    document.getElementById('fire-bar').style.width = pct + '%';
+    const rem = fireG - fireNet;
+    document.getElementById('fire-remaining').textContent =
+      rem > 0 ? '目標まであと ' + fmt(rem) : 'FIRE目標達成！';
+
+    document.getElementById('result-panel').classList.remove('hidden');
+    renderTrend();
+  });
+
+  document.getElementById('snapshot-btn').addEventListener('click', function() {
+    const nwEl = document.getElementById('net-worth-val');
+    if (!nwEl.textContent || nwEl.textContent === '') return;
+
+    const cash  = parseFloat(document.getElementById('a-cash').value)       || 0;
+    const stock = parseFloat(document.getElementById('a-stock').value)      || 0;
+    const re    = parseFloat(document.getElementById('a-realestate').value) || 0;
+    const aOth  = parseFloat(document.getElementById('a-other').value)      || 0;
+    const mort  = parseFloat(document.getElementById('l-mortgage').value)   || 0;
+    const loan  = parseFloat(document.getElementById('l-loan').value)       || 0;
+    const cred  = parseFloat(document.getElementById('l-credit').value)     || 0;
+    const totalAsset = cash + stock + re + aOth;
+    const totalLiab  = mort + loan + cred;
+    const net = totalAsset - totalLiab;
+
+    const snaps = loadSnaps();
+    const month = new Date().toISOString().slice(0, 7);
+    const idx = snaps.findIndex(function(s){ return s.month === month; });
+    const entry = { month: month, net: net, asset: totalAsset, liab: totalLiab };
+    if (idx >= 0) snaps[idx] = entry;
+    else snaps.push(entry);
+    snaps.sort(function(a,b){ return a.month.localeCompare(b.month); });
+    saveSnaps(snaps);
+    renderTrend();
+
+    const btn = document.getElementById('snapshot-btn');
+    btn.textContent = '保存しました ✓';
+    setTimeout(function(){ btn.textContent = '今月のスナップショットを保存'; }, 2000);
+  });
+
+  document.getElementById('clear-snap-btn').addEventListener('click', function() {
+    if (!confirm('すべてのスナップショットを削除しますか？')) return;
+    localStorage.removeItem(STORAGE_KEY);
+    renderTrend();
+  });
+
+  renderTrend();
+})();
+</script>
+</body>
+</html>
